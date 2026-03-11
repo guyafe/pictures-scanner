@@ -39,7 +39,7 @@ def test_escl_scanner_retry(respx_mock):
     # First attempt 404, second attempt 200
     respx_mock.get("/ScanJobs/123/NextDocument").side_effect = [
         httpx.Response(404),
-        httpx.Response(200, content=b"fake-image-data")
+        httpx.Response(200, content=b"fake-image-data", headers={"Content-Type": "image/jpeg"})
     ]
     
     # Need to monkeypatch time.sleep to speed up tests

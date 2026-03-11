@@ -11,6 +11,10 @@ from picturesscanner.discovery import scan_network, ScannerDevice
 from picturesscanner.scanner import ScanResult
 from picturesscanner.image_processing import detect_picture_bbox
 
+import logging
+
+logger = logging.getLogger(__name__)
+
 class ScanWorker(QThread):
     finished = Signal(list)
 
@@ -303,15 +307,19 @@ class MainWindow(QMainWindow):
         if isinstance(result, str):
             self.image_display.setText("Scan failed.")
         else:
+            logger.debug("Received scan result, data size: %d bytes, format: %s", len(result.image_data), result.format)
+            
+            # Detect picture bounding box
+            bbox = detect_picture_bbox(result.image_data)
+
             # Load and display the image
             image = QImage.fromData(result.image_data)
+            
             if image.isNull():
+                logger.error("QImage.fromData failed to load image")
                 self.image_display.setText("Failed to load scanned image data.")
             else:
                 pixmap = QPixmap.fromImage(image)
-                
-                # Detect picture bounding box
-                bbox = detect_picture_bbox(result.image_data)
                 
                 self.image_display.set_image(pixmap, bbox)
                 

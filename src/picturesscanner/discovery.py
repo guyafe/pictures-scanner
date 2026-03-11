@@ -18,9 +18,17 @@ class ScannerDevice:
         """Checks if the device supports eSCL (driverless scanning)."""
         return "_uscan" in self.type or self.properties.get("rs") == "eSCL" or "eSCL" in self.properties.get("adminurl", "")
 
+    @property
+    def supports_jpeg(self) -> bool:
+        """Checks if the device explicitly supports JPEG in its advertised capabilities."""
+        # 'ty' (type) or 'pdl' (page description languages) often contain supported formats
+        ty = self.properties.get("ty", "").lower()
+        pdl = self.properties.get("pdl", "").lower()
+        return "jpeg" in ty or "jpeg" in pdl or "jpg" in ty or "jpg" in pdl
+
     def get_scanner_instance(self) -> Scanner | None:
         """Returns a Scanner instance for the device."""
-        if self.supports_escl:
+        if self.supports_escl and self.supports_jpeg:
             # We use the first address available. Typically it's 10.0.0.x:80
             if self.address:
                 # Some devices might need http:// prefix

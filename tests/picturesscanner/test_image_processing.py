@@ -42,3 +42,8 @@ def test_detect_picture_bbox_too_small():
     
     bbox = detect_picture_bbox(image_data)
     assert bbox is None
+
+def test_detect_picture_bbox_corrupted_image():
+    # Test with random bytes that are not a valid image
+    # cv2.imdecode should return None, and our function should return None
+    assert detect_picture_bbox(b"Definitely not an image") is None
