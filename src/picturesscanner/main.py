@@ -1,4 +1,4 @@
-from src.discovery import scan_network
+from picturesscanner.discovery import scan_network
 
 
 def main():

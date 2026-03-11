@@ -7,6 +7,12 @@ dependencies = [
     "zeroconf>=0.148.0",
 ]
 
+[project.scripts]
+pictures-scanner = "picturesscanner.main:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/picturesscanner"]
+
 [dependency-groups]
 dev = [
     "pytest>=9.0.2",

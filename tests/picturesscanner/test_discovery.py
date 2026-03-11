@@ -1,5 +1,5 @@
 from unittest.mock import MagicMock, patch
-from src.discovery import ScannerListener, scan_network
+from picturesscanner.discovery import ScannerListener, scan_network
 
 
 def test_scanner_listener_add_service():
@@ -26,8 +26,8 @@ def test_scanner_listener_add_service():
     assert device.address == ["192.168.1.100:80"]
 
 
-@patch('src.discovery.Zeroconf')
-@patch('src.discovery.ServiceBrowser')
+@patch('picturesscanner.discovery.Zeroconf')
+@patch('picturesscanner.discovery.ServiceBrowser')
 @patch('time.sleep')
 def test_scan_network(mock_sleep, mock_browser, mock_zeroconf):
     # This test ensures scan_network calls the expected zeroconf methods
