@@ -113,6 +113,9 @@ class MainWindow(QMainWindow):
         self.worker = None
         self.action_worker = None
 
+        # Start scanning for scanners automatically on startup
+        self.start_scan()
+
     def start_scan(self):
         self.find_button.setEnabled(False)
         self.find_button.setText("SCANNING...")

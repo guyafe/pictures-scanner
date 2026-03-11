@@ -14,11 +14,15 @@ def q_app():
         app = QApplication(sys.argv)
     yield app
 
-def test_main_window_init(q_app):
+@patch('picturesscanner.ui.ScanWorker')
+def test_main_window_init(mock_worker_class, q_app):
+    mock_worker = MagicMock()
+    mock_worker_class.return_value = mock_worker
     window = MainWindow()
     assert window.windowTitle() == "Pictures Scanner"
-    assert window.find_button.text() == "FIND SCANNERS"
+    assert window.find_button.text() == "SCANNING..."
     assert window.scanner_list.count() == 0
+    assert mock_worker.start.called
 
 @patch('picturesscanner.ui.ScanWorker')
 def test_start_scan(mock_worker_class, q_app):
@@ -26,6 +30,8 @@ def test_start_scan(mock_worker_class, q_app):
     mock_worker_class.return_value = mock_worker
     
     window = MainWindow()
+    # It's already called in __init__, but let's clear and call again to test explicit call
+    mock_worker.start.reset_mock()
     window.start_scan()
     
     assert window.find_button.text() == "SCANNING..."
@@ -33,7 +39,8 @@ def test_start_scan(mock_worker_class, q_app):
     assert mock_worker.start.called
 
 def test_on_scan_finished(q_app):
-    window = MainWindow()
+    with patch('picturesscanner.ui.ScanWorker'):
+        window = MainWindow()
     mock_devices = [
         ScannerDevice(name="Scanner 1", server="s1.local.", address=["1.1.1.1:80"], type="_uscan._tcp.local.", properties={"mf": "HP"}),
         ScannerDevice(name="Scanner 2", server="s2.local.", address=["2.2.2.2:80"], type="_uscan._tcp.local.", properties={"mf": "Canon"})
@@ -48,7 +55,8 @@ def test_on_scan_finished(q_app):
     assert window.scanner_list.item(1).text() == "Scanner 2"
 
 def test_show_details(q_app):
-    window = MainWindow()
+    with patch('picturesscanner.ui.ScanWorker'):
+        window = MainWindow()
     mock_devices = [
         ScannerDevice(name="Scanner 1", server="s1.local.", address=["1.1.1.1:80"], type="_uscan._tcp.local.", properties={"mf": "HP"})
     ]
@@ -68,7 +76,8 @@ def test_perform_scan(mock_action_worker_class, q_app):
     mock_worker = MagicMock()
     mock_action_worker_class.return_value = mock_worker
     
-    window = MainWindow()
+    with patch('picturesscanner.ui.ScanWorker'):
+        window = MainWindow()
     mock_devices = [
         ScannerDevice(name="Scanner 1", server="s1.local.", address=["1.1.1.1:80"], type="_uscan._tcp.local.", properties={"mf": "HP"})
     ]
@@ -82,7 +91,8 @@ def test_perform_scan(mock_action_worker_class, q_app):
     assert mock_worker.start.called
 
 def test_on_scan_action_finished_error(q_app):
-    window = MainWindow()
+    with patch('picturesscanner.ui.ScanWorker'):
+        window = MainWindow()
     window.on_scan_action_finished("Scan error message")
     
     assert window.result_info.toPlainText() == "Scan error message"
@@ -91,7 +101,8 @@ def test_on_scan_action_finished_error(q_app):
     assert window.scan_button.text() == "SCAN"
 
 def test_on_scan_action_finished_success(q_app):
-    window = MainWindow()
+    with patch('picturesscanner.ui.ScanWorker'):
+        window = MainWindow()
     # Mock some JPEG data (or just random bytes that won't load as image, but we can check the text)
     result = ScanResult(image_data=b"fake-image-data", format="image/jpeg")
     window.on_scan_action_finished(result)
