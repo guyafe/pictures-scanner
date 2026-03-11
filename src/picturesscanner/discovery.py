@@ -1,7 +1,8 @@
 import time
 from dataclasses import dataclass, field
-from typing import Any
+
 from zeroconf import ServiceBrowser, Zeroconf, ServiceListener, ServiceInfo
+
 from picturesscanner.scanner import Scanner, ESCLScanner
 
 

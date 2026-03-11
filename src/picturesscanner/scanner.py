@@ -1,9 +1,9 @@
+import logging
+import time
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
+
 import httpx
-import time
-import xml.etree.ElementTree as ET
-import logging
 
 logger = logging.getLogger(__name__)
 

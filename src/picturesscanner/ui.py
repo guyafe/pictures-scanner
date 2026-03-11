@@ -1,17 +1,17 @@
+import logging
 import sys
-import time
+
+from PySide6.QtCore import Qt, QThread, Signal, QRect, QPoint
+from PySide6.QtGui import QPixmap, QImage, QPainter, QPen, QColor, QMouseEvent
 from PySide6.QtWidgets import (
-    QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, 
-    QPushButton, QListWidget, QTextEdit, QLabel, QSplitter, QFrame,
+    QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
+    QPushButton, QListWidget, QLabel, QSplitter, QFrame,
     QScrollArea
 )
-from PySide6.QtCore import Qt, QThread, Signal, QRect, QPoint, QSize
-from PySide6.QtGui import QPixmap, QImage, QPainter, QPen, QColor, QMouseEvent
-from picturesscanner.discovery import scan_network, ScannerDevice
-from picturesscanner.scanner import ScanResult
-from picturesscanner.image_processing import detect_picture_bbox
 
-import logging
+from picturesscanner.discovery import scan_network, ScannerDevice
+from picturesscanner.image_processing import detect_picture_bbox
+from picturesscanner.scanner import ScanResult
 
 logger = logging.getLogger(__name__)
 
