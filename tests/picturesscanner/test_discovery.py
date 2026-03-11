@@ -1,5 +1,23 @@
 from unittest.mock import MagicMock, patch
-from picturesscanner.discovery import ScannerListener, scan_network
+from picturesscanner.discovery import ScannerListener, scan_network, ScannerDevice
+
+
+def test_scanner_device_supports_escl():
+    # USCAN type
+    d1 = ScannerDevice(name="S1", server="s1", address=[], type="_uscan._tcp.local.")
+    assert d1.supports_escl is True
+
+    # Generic scanner with rs=eSCL
+    d2 = ScannerDevice(name="S2", server="s2", address=[], type="_scanner._tcp.local.", properties={"rs": "eSCL"})
+    assert d2.supports_escl is True
+
+    # Generic scanner with eSCL in adminurl
+    d3 = ScannerDevice(name="S3", server="s3", address=[], type="_scanner._tcp.local.", properties={"adminurl": "http://device/eSCL/"})
+    assert d3.supports_escl is True
+
+    # Generic printer (not uscan) without eSCL properties
+    d4 = ScannerDevice(name="S4", server="s4", address=[], type="_ipp._tcp.local.", properties={"ty": "Printer"})
+    assert d4.supports_escl is False
 
 
 def test_scanner_listener_add_service():

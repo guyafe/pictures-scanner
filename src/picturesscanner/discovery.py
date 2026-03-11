@@ -15,7 +15,7 @@ class ScannerDevice:
     @property
     def supports_escl(self) -> bool:
         """Checks if the device supports eSCL (driverless scanning)."""
-        return "_uscan" in self.type or self.properties.get("rs") == "eSCL"
+        return "_uscan" in self.type or self.properties.get("rs") == "eSCL" or "eSCL" in self.properties.get("adminurl", "")
 
 
 class ScannerListener(ServiceListener):
@@ -51,7 +51,7 @@ class ScannerListener(ServiceListener):
         )
 
 
-def scan_network(duration: int = 5, driverless_only: bool = False) -> list[ScannerDevice]:
+def scan_network(duration: int = 5, driverless_only: bool = True) -> list[ScannerDevice]:
     """
     Scans the local network for scanners and printers using mDNS (Bonjour/Avahi).
     
@@ -65,15 +65,11 @@ def scan_network(duration: int = 5, driverless_only: bool = False) -> list[Scann
     zeroconf = Zeroconf()
     listener = ScannerListener()
     
-    # Common service types for scanners and printers
+    # Service types for scanners.
+    # We prioritize _uscan (eSCL) as it's the modern standard for driverless scanning.
     service_types = [
-        "_uscan._tcp.local.",        # eSCL (Apple AirScan / Mopria Scan) - Best for driverless
+        "_uscan._tcp.local.",        # eSCL (Apple AirScan / Mopria Scan)
         "_scanner._tcp.local.",      # Generic scanner
-        "_ipp._tcp.local.",          # Internet Printing Protocol (often indicates scanner presence in MFPs)
-        "_ipps._tcp.local.",         # Secure IPP
-        "_pdl-datastream._tcp.local.",
-        "_http._tcp.local.",
-        "_privet._tcp.local."        # Google Cloud Print / Local API
     ]
     
     browsers = []
