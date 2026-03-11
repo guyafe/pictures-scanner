@@ -12,6 +12,11 @@ class ScannerDevice:
     type: str
     properties: dict[str, str] = field(default_factory=dict)
 
+    @property
+    def supports_escl(self) -> bool:
+        """Checks if the device supports eSCL (driverless scanning)."""
+        return "_uscan" in self.type or self.properties.get("rs") == "eSCL"
+
 
 class ScannerListener(ServiceListener):
     def __init__(self):
@@ -46,28 +51,29 @@ class ScannerListener(ServiceListener):
         )
 
 
-def scan_network(duration: int = 5) -> list[ScannerDevice]:
+def scan_network(duration: int = 5, driverless_only: bool = False) -> list[ScannerDevice]:
     """
     Scans the local network for scanners and printers using mDNS (Bonjour/Avahi).
     
     Args:
         duration: How long to scan the network (in seconds).
+        driverless_only: If True, returns only scanners supporting eSCL/driverless integration.
         
     Returns:
-        A list of dictionaries containing information about discovered devices.
+        A list of ScannerDevice objects.
     """
     zeroconf = Zeroconf()
     listener = ScannerListener()
     
     # Common service types for scanners and printers
     service_types = [
-        "_scanner._tcp.local.",
-        "_ipp._tcp.local.",
-        "_ipps._tcp.local.",
+        "_uscan._tcp.local.",        # eSCL (Apple AirScan / Mopria Scan) - Best for driverless
+        "_scanner._tcp.local.",      # Generic scanner
+        "_ipp._tcp.local.",          # Internet Printing Protocol (often indicates scanner presence in MFPs)
+        "_ipps._tcp.local.",         # Secure IPP
         "_pdl-datastream._tcp.local.",
         "_http._tcp.local.",
-        "_uscan._tcp.local.",
-        "_privet._tcp.local."
+        "_privet._tcp.local."        # Google Cloud Print / Local API
     ]
     
     browsers = []
@@ -79,4 +85,7 @@ def scan_network(duration: int = 5) -> list[ScannerDevice]:
     finally:
         zeroconf.close()
         
-    return list(listener.scanners.values())
+    devices = list(listener.scanners.values())
+    if driverless_only:
+        return [d for d in devices if d.supports_escl]
+    return devices
