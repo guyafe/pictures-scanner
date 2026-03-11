@@ -2,5 +2,12 @@
 name = "pictures-scanner"
 version = "0.1.0"
 description = "Add your description here"
-requires-python = ">=3.12"
-dependencies = []
+requires-python = ">=3.14"
+dependencies = [
+    "zeroconf>=0.148.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.0.2",
+]

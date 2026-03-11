@@ -19,6 +19,9 @@ It enables users to scan a picture from the scanner's glass, perform cropping, a
 - **UI Framework:** Ensure the UI is modern, intuitive, and "nice-looking".
 
 ### Architecture and Code Quality
+- **Python Zen:** Adhere to the principles of "The Zen of Python" (PEP 20) in all aspects of development.
+- **Type Hinting:** Use standard collection types (e.g., `list`, `dict`, `tuple`) for type hints instead of deprecated classes from the `typing` module (e.g., use `list[int]` instead of `List[int]`).
+- **Data Structures:** Avoid overly complex nested data structures (e.g., dictionaries containing lists of dictionaries). Instead, encapsulate complex data in appropriate `@dataclass` structures to ensure clarity and type safety.
 - **Clean Code:** Follow the best Python coding practices (PEP 8, clear naming conventions, etc.).
 - **Maintainability:** Keep the codebase clean and modular.
 - **Testability:** Write testable code and include unit/integration tests where appropriate.
