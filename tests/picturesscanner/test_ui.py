@@ -95,7 +95,6 @@ def test_on_scan_action_finished_error(q_app):
         window = MainWindow()
     window.on_scan_action_finished("Scan error message")
     
-    assert window.result_info.toPlainText() == "Scan error message"
     assert window.image_display.text() == "Scan failed."
     assert window.scan_button.isEnabled()
     assert window.scan_button.text() == "SCAN"
@@ -107,8 +106,7 @@ def test_on_scan_action_finished_success(q_app):
     result = ScanResult(image_data=b"fake-image-data", format="image/jpeg")
     window.on_scan_action_finished(result)
     
-    assert "image/jpeg" in window.result_info.toPlainText()
-    assert "15 bytes" in window.result_info.toPlainText()
     # Since b"fake-image-data" is not a valid image, image_display should show error text
     assert window.image_display.text() == "Failed to load scanned image data."
     assert window.scan_button.isEnabled()
+    assert window.scan_button.text() == "SCAN"
