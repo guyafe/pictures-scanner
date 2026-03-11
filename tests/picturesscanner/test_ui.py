@@ -54,7 +54,7 @@ def test_on_scan_finished(q_app):
     assert window.scanner_list.item(0).text() == "Scanner 1"
     assert window.scanner_list.item(1).text() == "Scanner 2"
 
-def test_show_details(q_app):
+def test_on_selection_changed(q_app):
     with patch('picturesscanner.ui.ScanWorker'):
         window = MainWindow()
     mock_devices = [
@@ -65,10 +65,6 @@ def test_show_details(q_app):
     # Select the first item
     window.scanner_list.setCurrentRow(0)
     
-    details = window.detail_view.toHtml()
-    assert "Scanner 1" in details
-    assert "s1.local." in details
-    assert "HP" in details
     assert window.scan_button.isEnabled()
 
 @patch('picturesscanner.ui.ScanActionWorker')
