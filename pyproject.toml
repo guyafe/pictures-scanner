@@ -7,6 +7,8 @@ dependencies = [
     "httpx>=0.28.1",
     "pyside6>=6.10.2",
     "zeroconf>=0.148.0",
+    "opencv-python>=4.11.0.86",
+    "numpy>=2.2.3",
 ]
 
 [build-system]
