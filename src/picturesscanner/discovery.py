@@ -2,6 +2,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Any
 from zeroconf import ServiceBrowser, Zeroconf, ServiceListener, ServiceInfo
+from picturesscanner.scanner import Scanner, ESCLScanner
 
 
 @dataclass
@@ -16,6 +17,18 @@ class ScannerDevice:
     def supports_escl(self) -> bool:
         """Checks if the device supports eSCL (driverless scanning)."""
         return "_uscan" in self.type or self.properties.get("rs") == "eSCL" or "eSCL" in self.properties.get("adminurl", "")
+
+    def get_scanner_instance(self) -> Scanner | None:
+        """Returns a Scanner instance for the device."""
+        if self.supports_escl:
+            # We use the first address available. Typically it's 10.0.0.x:80
+            if self.address:
+                # Some devices might need http:// prefix
+                addr = self.address[0]
+                if not addr.startswith("http"):
+                    addr = f"http://{addr}"
+                return ESCLScanner(addr)
+        return None
 
 
 class ScannerListener(ServiceListener):

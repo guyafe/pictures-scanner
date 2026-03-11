@@ -2,10 +2,13 @@ import sys
 import time
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, 
-    QPushButton, QListWidget, QTextEdit, QLabel, QSplitter, QFrame
+    QPushButton, QListWidget, QTextEdit, QLabel, QSplitter, QFrame,
+    QScrollArea
 )
 from PySide6.QtCore import Qt, QThread, Signal
+from PySide6.QtGui import QPixmap, QImage
 from picturesscanner.discovery import scan_network, ScannerDevice
+from picturesscanner.scanner import ScanResult
 
 class ScanWorker(QThread):
     finished = Signal(list)
@@ -16,16 +19,23 @@ class ScanWorker(QThread):
         self.finished.emit(devices)
 
 class ScanActionWorker(QThread):
-    finished = Signal(str)
+    finished = Signal(object)  # Emits ScanResult or str (error)
 
-    def __init__(self, scanner: ScannerDevice):
+    def __init__(self, scanner_device: ScannerDevice):
         super().__init__()
-        self.scanner = scanner
+        self.scanner_device = scanner_device
 
     def run(self):
-        # Simulating a scan action
-        time.sleep(3)
-        self.finished.emit(f"Scan completed from {self.scanner.name}.\nImage data: [Simulated binary data]")
+        try:
+            scanner = self.scanner_device.get_scanner_instance()
+            if not scanner:
+                self.finished.emit(f"Error: Could not create scanner instance for {self.scanner_device.name}")
+                return
+
+            result = scanner.scan()
+            self.finished.emit(result)
+        except Exception as e:
+            self.finished.emit(f"Scan failed: {str(e)}")
 
 class MainWindow(QMainWindow):
     def __init__(self):
@@ -70,10 +80,24 @@ class MainWindow(QMainWindow):
         splitter.addWidget(details_container)
 
         # Result Widget
-        self.result_view = QTextEdit()
-        self.result_view.setReadOnly(True)
-        self.result_view.setPlaceholderText("Scan results will appear here...")
-        splitter.addWidget(self.result_view)
+        self.result_container = QWidget()
+        result_layout = QVBoxLayout(self.result_container)
+        
+        self.result_info = QTextEdit()
+        self.result_info.setReadOnly(True)
+        self.result_info.setFixedHeight(100)
+        self.result_info.setPlaceholderText("Scan metadata will appear here...")
+        result_layout.addWidget(self.result_info)
+
+        self.image_scroll = QScrollArea()
+        self.image_scroll.setWidgetResizable(True)
+        self.image_display = QLabel()
+        self.image_display.setAlignment(Qt.AlignCenter)
+        self.image_display.setText("Scanned image will appear here...")
+        self.image_scroll.setWidget(self.image_display)
+        result_layout.addWidget(self.image_scroll)
+
+        splitter.addWidget(self.result_container)
 
         # Set initial sizes for splitter
         splitter.setStretchFactor(0, 1)
@@ -95,7 +119,9 @@ class MainWindow(QMainWindow):
         self.scanner_list.clear()
         self.detail_view.clear()
         self.scan_button.setEnabled(False)
-        self.result_view.clear()
+        self.result_info.clear()
+        self.image_display.clear()
+        self.image_display.setText("Scanned image will appear here...")
         self.statusBar().showMessage("Scanning for scanners...")
 
         self.worker = ScanWorker()
@@ -142,15 +168,39 @@ class MainWindow(QMainWindow):
             scanner = self.scanners[index]
             self.scan_button.setEnabled(False)
             self.scan_button.setText("SCANNING...")
-            self.result_view.clear()
+            self.result_info.clear()
+            self.image_display.clear()
+            self.image_display.setText("Scanning...")
             self.statusBar().showMessage(f"Scanning from {scanner.name}...")
 
             self.action_worker = ScanActionWorker(scanner)
             self.action_worker.finished.connect(self.on_scan_action_finished)
             self.action_worker.start()
 
-    def on_scan_action_finished(self, result: str):
-        self.result_view.setPlainText(result)
+    def on_scan_action_finished(self, result: ScanResult | str):
+        if isinstance(result, str):
+            self.result_info.setPlainText(result)
+            self.image_display.setText("Scan failed.")
+        else:
+            self.result_info.setPlainText(
+                f"Format: {result.format}\n"
+                f"Size: {len(result.image_data)} bytes"
+            )
+            
+            # Load and display the image
+            image = QImage.fromData(result.image_data)
+            if image.isNull():
+                self.image_display.setText("Failed to load scanned image data.")
+            else:
+                pixmap = QPixmap.fromImage(image)
+                # Scale down for initial view if too large, but keep aspect ratio
+                scaled_pixmap = pixmap.scaled(
+                    self.image_scroll.size(), 
+                    Qt.KeepAspectRatio, 
+                    Qt.SmoothTransformation
+                )
+                self.image_display.setPixmap(scaled_pixmap)
+                
         self.scan_button.setEnabled(True)
         self.scan_button.setText("SCAN")
         self.statusBar().showMessage("Scan complete")

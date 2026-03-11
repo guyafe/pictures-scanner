@@ -4,6 +4,7 @@ import pytest
 import sys
 from picturesscanner.ui import MainWindow
 from picturesscanner.discovery import ScannerDevice
+from picturesscanner.scanner import ScanResult
 
 # Create QApplication once for all tests
 @pytest.fixture(scope="session")
@@ -80,10 +81,23 @@ def test_perform_scan(mock_action_worker_class, q_app):
     assert not window.scan_button.isEnabled()
     assert mock_worker.start.called
 
-def test_on_scan_action_finished(q_app):
+def test_on_scan_action_finished_error(q_app):
     window = MainWindow()
-    window.on_scan_action_finished("Scan result text")
+    window.on_scan_action_finished("Scan error message")
     
-    assert window.result_view.toPlainText() == "Scan result text"
+    assert window.result_info.toPlainText() == "Scan error message"
+    assert window.image_display.text() == "Scan failed."
     assert window.scan_button.isEnabled()
     assert window.scan_button.text() == "SCAN"
+
+def test_on_scan_action_finished_success(q_app):
+    window = MainWindow()
+    # Mock some JPEG data (or just random bytes that won't load as image, but we can check the text)
+    result = ScanResult(image_data=b"fake-image-data", format="image/jpeg")
+    window.on_scan_action_finished(result)
+    
+    assert "image/jpeg" in window.result_info.toPlainText()
+    assert "15 bytes" in window.result_info.toPlainText()
+    # Since b"fake-image-data" is not a valid image, image_display should show error text
+    assert window.image_display.text() == "Failed to load scanned image data."
+    assert window.scan_button.isEnabled()
