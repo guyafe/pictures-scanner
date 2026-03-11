@@ -7,6 +7,10 @@ dependencies = [
     "zeroconf>=0.148.0",
 ]
 
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
 [project.scripts]
 pictures-scanner = "picturesscanner.main:main"
 
