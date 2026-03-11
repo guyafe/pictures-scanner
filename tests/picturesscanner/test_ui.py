@@ -60,3 +60,30 @@ def test_show_details(q_app):
     assert "Scanner 1" in details
     assert "s1.local." in details
     assert "HP" in details
+    assert window.scan_button.isEnabled()
+
+@patch('picturesscanner.ui.ScanActionWorker')
+def test_perform_scan(mock_action_worker_class, q_app):
+    mock_worker = MagicMock()
+    mock_action_worker_class.return_value = mock_worker
+    
+    window = MainWindow()
+    mock_devices = [
+        ScannerDevice(name="Scanner 1", server="s1.local.", address=["1.1.1.1:80"], type="_uscan._tcp.local.", properties={"mf": "HP"})
+    ]
+    window.on_scan_finished(mock_devices)
+    window.scanner_list.setCurrentRow(0)
+    
+    window.perform_scan()
+    
+    assert window.scan_button.text() == "SCANNING..."
+    assert not window.scan_button.isEnabled()
+    assert mock_worker.start.called
+
+def test_on_scan_action_finished(q_app):
+    window = MainWindow()
+    window.on_scan_action_finished("Scan result text")
+    
+    assert window.result_view.toPlainText() == "Scan result text"
+    assert window.scan_button.isEnabled()
+    assert window.scan_button.text() == "SCAN"
