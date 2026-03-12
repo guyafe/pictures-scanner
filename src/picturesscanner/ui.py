@@ -1,12 +1,12 @@
 import logging
 import sys
 
-from PySide6.QtCore import Qt, QThread, Signal, QRect, QPoint
+from PySide6.QtCore import Qt, QThread, Signal, QRect, QPoint, QSettings
 from PySide6.QtGui import QPixmap, QImage, QPainter, QPen, QColor, QMouseEvent
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QPushButton, QListWidget, QLabel, QSplitter, QFrame,
-    QScrollArea
+    QScrollArea, QFileDialog
 )
 
 from picturesscanner.discovery import scan_network, ScannerDevice
@@ -225,7 +225,7 @@ class MainWindow(QMainWindow):
 
         splitter.addWidget(left_panel)
 
-        # Right Panel (Image and Scan Button)
+        # Right Panel (Image and Buttons)
         right_panel = QFrame()
         right_layout = QVBoxLayout(right_panel)
 
@@ -235,11 +235,21 @@ class MainWindow(QMainWindow):
         self.image_scroll.setWidget(self.image_display)
         right_layout.addWidget(self.image_scroll)
 
+        buttons_layout = QHBoxLayout()
+        
         self.scan_button = QPushButton("SCAN")
         self.scan_button.setFixedHeight(40)
         self.scan_button.setEnabled(False)
         self.scan_button.clicked.connect(self.perform_scan)
-        right_layout.addWidget(self.scan_button)
+        buttons_layout.addWidget(self.scan_button)
+
+        self.save_button = QPushButton("SAVE")
+        self.save_button.setFixedHeight(40)
+        self.save_button.setEnabled(False)
+        self.save_button.clicked.connect(self.save_image)
+        buttons_layout.addWidget(self.save_button)
+
+        right_layout.addLayout(buttons_layout)
 
         splitter.addWidget(right_panel)
 
@@ -264,6 +274,7 @@ class MainWindow(QMainWindow):
         self.find_button.setText("SCANNING...")
         self.scanner_list.clear()
         self.scan_button.setEnabled(False)
+        self.save_button.setEnabled(False)
         self.image_display.clear()
         self.image_display.setText("Scanned image will appear here...")
         self.statusBar().showMessage("Scanning for scanners...")
@@ -294,6 +305,7 @@ class MainWindow(QMainWindow):
         if 0 <= index < len(self.scanners):
             scanner = self.scanners[index]
             self.scan_button.setEnabled(False)
+            self.save_button.setEnabled(False)
             self.scan_button.setText("SCANNING...")
             self.image_display.clear()
             self.image_display.setText("Scanning...")
@@ -322,10 +334,41 @@ class MainWindow(QMainWindow):
                 pixmap = QPixmap.fromImage(image)
                 
                 self.image_display.set_image(pixmap, bbox)
+                self.save_button.setEnabled(True)
                 
         self.scan_button.setEnabled(True)
         self.scan_button.setText("SCAN")
         self.statusBar().showMessage("Scan complete")
+
+    def save_image(self):
+        if not self.image_display.original_pixmap or not self.image_display.bbox:
+            return
+
+        settings = QSettings("PicturesScanner", "PicturesScanner")
+        last_dir = settings.value("last_save_dir", "")
+
+        file_path, _ = QFileDialog.getSaveFileName(
+            self,
+            "Save Image",
+            last_dir,
+            "JPEG Image (*.jpg *.jpeg)"
+        )
+
+        if file_path:
+            # Ensure .jpg extension if not provided
+            if not file_path.lower().endswith(('.jpg', '.jpeg')):
+                file_path += ".jpg"
+
+            # Crop the image
+            cropped_pixmap = self.image_display.original_pixmap.copy(self.image_display.bbox)
+            
+            # Save the image
+            if cropped_pixmap.save(file_path, "JPEG"):
+                import os
+                settings.setValue("last_save_dir", os.path.dirname(file_path))
+                self.statusBar().showMessage(f"Image saved to {file_path}")
+            else:
+                self.statusBar().showMessage("Failed to save image")
 
 def run_ui():
     app = QApplication(sys.argv)
